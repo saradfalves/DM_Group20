@@ -1,0 +1,455 @@
+% Data Mining - Group 20 - Deliverable 2 (Clustering Report)
+% Compile with pdfLaTeX (in Overleaf: upload the .zip and press Recompile)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{textcomp,amsmath}
+\usepackage{mathptmx}                 % letters of the formulas
+\usepackage[scaled=0.90]{helvet}      % text font (Helvetica)
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{microtype}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,array,tabularx,booktabs}
+\usepackage{enumitem,titlesec,caption,fancyhdr}
+\usepackage{tocloft,float}
+\usepackage[most]{tcolorbox}          % rounded tables (it also loads TikZ)
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Colors (the same palette as the notebook) ----------
+\definecolor{dark}{HTML}{1B4332}
+\definecolor{main}{HTML}{40916C}
+\definecolor{varcol}{HTML}{2D6A4F}    % names of the variables
+\definecolor{mint}{HTML}{95D5B2}
+\definecolor{gold}{HTML}{F4D35E}
+\definecolor{orng}{HTML}{EE964B}
+\definecolor{light}{HTML}{EFF7F2}     % light green
+\definecolor{lightor}{HTML}{FDF3EA}   % light orange
+\definecolor{lines}{HTML}{CFE3D8}
+
+% ---------- Layout ----------
+\graphicspath{{figures/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt}
+\raggedbottom
+\setlist{nosep,leftmargin=1.6em,topsep=1pt}
+\titleformat{\section}{\bfseries\Large\color{dark}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\bfseries\large\color{dark}}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\bfseries\normalsize\color{dark}}{\thesubsubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt}{2pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt}{1pt}
+\titlespacing*{\subsubsection}{0pt}{5pt plus 2pt}{0pt}
+\captionsetup{font=small,labelfont={bf,color=dark},singlelinecheck=false,skip=4pt}
+\captionsetup{justification=centering}
+\captionsetup[table]{position=bottom}
+\setlength{\textfloatsep}{8pt}\setlength{\floatsep}{8pt}\setlength{\intextsep}{6pt}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\thepage}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecaftersnum}{.}\renewcommand{\cftsubsecaftersnum}{.}\renewcommand{\cftsubsubsecaftersnum}{.}
+\setlength{\cftbeforesecskip}{5pt}
+\renewcommand{\cfttoctitlefont}{\bfseries\Large\color{dark}}
+
+% A page is only broken when it is full, and not before each section
+\makeatletter\@secpenalty=0\makeatother
+
+% ---------- Commands ----------
+% Name of a variable: Charter, in green, with the same height as the text
+\newcommand{\var}[1]{{\color{varcol}\fontfamily{bch}\fontsize{10.3}{13.6}\selectfont #1}}
+\newcommand{\euros}[1]{#1~\texteuro}                        % value in euros
+\newcommand{\todo}[1]{\colorbox{yellow}{\textit{[#1]}}}     % still to be written
+\newcommand{\head}[1]{\textcolor{white}{\textbf{#1}}}       % header of a table
+\newcommand{\key}[1]{\textcolor{dark}{\textbf{#1}}}         % first column of a table
+\newcommand{\newsection}[1]{\section*{#1}\phantomsection\addcontentsline{toc}{section}{#1}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{M}{>{\centering\arraybackslash}X}
+\newcommand{\rl}{\arrayrulecolor{lines}\hline}             % thin line between the rows
+% Rounded table: \begin{card}[color of the header]{columns} ... \end{card}
+\newtcolorbox{card}[2][dark]{enhanced,colback=white,colframe=#1,boxrule=0.6pt,arc=3pt,
+  boxsep=0pt,left=0pt,right=0pt,top=0pt,bottom=0pt,before skip=2pt,after skip=0pt,
+  fontupper=\footnotesize,tabularx={#2},
+  before upper pre={\renewcommand{\arraystretch}{1.22}\setlength{\tabcolsep}{5pt}}}
+
+\begin{document}
+
+% ==================== Cover and table of contents ====================
+\pagenumbering{roman}
+{\color{main}\rule{\textwidth}{2pt}}\\[8pt]
+{\Huge\bfseries\color{dark} Customer Segmentation at ACDC}\\[6pt]
+{\Large Amazing Creative Desk Coworking: Clustering Report}\\[10pt]
+Data Mining 2026--2027 \quad|\quad NOVA IMS \quad|\quad Group 20\\[8pt]
+\begin{tabular}{@{}l@{\hspace{1.5em}}l}
+Helena Miguéis & 202606XX\\
+Sara Alves & 202606XX\\
+Vítor Gomes & 20260636\\
+\end{tabular}\\[6pt]
+{\color{main}\rule{\textwidth}{0.6pt}}
+\vspace{6pt}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% ==================== Executive summary ====================
+\newsection{Executive Summary}
+
+ACDC is losing customers: of the 15,153 in its data, 74\% have already left. To understand who brings value and who stays, we divided the customers into \textbf{six segments}, based on how much they bring to the company and how they use the space.
+
+Using the space more does not mean bringing more value, or staying longer, although this relation can be difficult to quantify. In fact, four segments have only 46\% of the customers, but 88\% of the total value, and what they have in common is a larger plan or many extra services. The customers who stay the longest are the ones who come the least, which is not what we would expect at first: they use only 10\% of their plan, but are 43\% of all the active customers. Who the customers are, such as their age or gender, explains very little, an idea that already came from the exploratory analysis.
+
+We suggest one strategy for each segment. The names summarize the main characteristics of the customers, but should be read with caution, so each one comes with a short description:
+\begin{enumerate}[label=\textcolor{main}{\textbf{\arabic*.}},leftmargin=2.3em]
+\item \textbf{High-Value Regulars} (27\% of the value; large plans, come often): meeting room hours in the plan, and better conditions for longer renewals;
+\item[\textcolor{main}{\textbf{2, 3.}}]\setcounter{enumi}{3} \textbf{Plus Ones} and \textbf{Event Makers} (36\% together; bring guests, or use many services): one package of services, and a referral program for those who bring guests;
+\item \textbf{Long-Term Ghosts} (25\%; large plans, rarely come, but stay): better storage and mail, but no cheaper plan;
+\item \textbf{Small-Plan Maximizers} (10\%; use almost all of a small plan): an intermediate plan;
+\item \textbf{Quick Exits} (2\%; half stayed less than two months): a pay-per-visit pack, with automatic messages.
+\end{enumerate}
+
+According to our analysis, the first priority should be the 843 active customers of the High-Value Regulars, the Plus Ones and the Event Makers: they are only 22\% of the active customers, but would bring 63\% of the gain. Considering the financial model that we developed (section~\ref{sec:model}), the six campaigns would cost about \euros{107,000} and bring a net benefit of about \euros{267,000} in one year. ACDC should first test them with a small group because, as we will explain in detail, customers do not always fit perfectly into one segment.
+
+% ==================== 1. Introduction ====================
+\section{Introduction}
+Our work followed the main steps of CRISP-DM (Wirth \& Hipp, 2000): understanding the business and the data, preparing the data, creating the clusters, and evaluating them.
+
+\subsection{Context and Guiding Questions}
+
+Amazing Creative Desk Coworking (ACDC) sells membership plans and extra services in its coworking spaces, and its customer base has shrunk: the number of active members fell from about 6,950 in September 2022 to about 3,900 at the end of 2023. It would be natural to assume that customers who stop using the space are the next ones to leave. However, our exploratory data analysis (EDA) found a group that does not fit this idea: 1,168 customers with 5-day plans had made at most five visits in the last period, but about 95\% of them were still active.
+
+This raises the main question of this report: \textbf{what does the way customers use the space really tell us about their value to ACDC, and about who stays?} It also raises a second one: do the customers of this finding form a group, or are they spread across many? To answer them, we divide the customers into segments and suggest a strategy for each one.
+
+\subsection{Starting Hypotheses}
+
+The EDA also suggested that what customers do matters more than who they are: age, gender, country and industry showed similar patterns across groups, while the plan, the use of the space and the time as a member varied a lot. Two findings stood out. First, 38\% of the customers who left did so within 90 days, and about 90\% of these had one of the two smallest plans (Hot Desk or Flex). Second, customers with larger plans were divided between those who used the space often and those who rarely came. Based on this, our starting hypothesis was to find four types of customers (Figure~\ref{fig:types}).
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,every node/.style={font=\footnotesize},
+  q/.style={rounded corners=3pt,text width=7.3cm,minimum height=1.36cm,inner sep=4pt,align=left}]
+\node[q,fill=light] at (0,1.48) {\key{Stable casual customers}\\ Small plans, moderate use. Flex customers who left had stayed a median of 278 days (86 in Hot Desk)};
+\node[q,fill=mint!55] at (7.8,1.48) {\key{Engaged committed customers}\\ Many visits and renewals. With high use, Dedicated Desk customers renewed 2.4 times on average};
+\node[q,fill=lightor] at (0,0) {\key{Quick leavers}\\ Few visits, low value, short stay. They used 31\% of their plan, against 77\% for the others (medians)};
+\node[q,fill=gold!40] at (7.8,0) {\key{Valuable but under-used customers}\\ High value, many add-ons, low use. Private Office: 3.3 extra services on average, but a median use of only 15\%};
+\draw[-latex,line width=1pt,dark] (-3.95,-0.82) -- (11.7,-0.82);
+\draw[-latex,line width=1pt,dark] (-3.95,-0.82) -- (-3.95,2.3);
+\node[anchor=north,dark] at (4,-0.84) {\textbf{How much they bring} (size of the plan and value)};
+\node[rotate=90,anchor=south,dark,align=center] at (-3.98,0.74) {\textbf{How they use}\\ \textbf{the space}};
+\end{tikzpicture}
+\vspace{-10pt}
+\caption{The four types of customers that we expected to find after the EDA, and the evidence for each one}\label{fig:types}
+\end{figure}
+
+\subsection{Data Preparation}
+
+The original file had 15,465 rows. We removed 312 duplicates and kept all the remaining 15,153 customers. For the other problems, we followed one rule: first, we tried to recover the correct value from other variables; only when this was not possible did we treat it as missing and impute it. Every imputed value has a flag, so that we could check later whether it influenced the segments. Table~\ref{tab:prep} shows the treatment of the variables with the largest impact on the clustering.
+
+\begin{table}[!htb]
+\begin{card}{P{3.1cm}P{5.55cm}P{1.8cm}L}
+\rowcolor{dark}\head{Variable} & \head{Wrong values and their correction} & \head{Missing} & \head{How we filled the missing values}\\
+\key{Lifetime value} & 86 in cents: divided by 100. 1,707 equal to 0: treated as missing & 2,803 (18.5\%) & All estimated with k-NN\\\rl
+\key{Meeting room hours} & 21 in minutes: divided by 60 & 1,285 (8.5\%) & 885 set to 0 (service not used), 400 recovered with k-NN\\\rl
+\key{Guest passes issued} & Negative values: treated as missing & 1,255 (8.3\%) & 1,048 set to 0 (service not used), 207 with the median of the plan\\\rl
+\key{Total visits} & 1,102 lower than the visits of the last period: 940 corrected, 162 treated as missing & $<$ 1.2\% & Median\\\rl
+\key{Plan days per week} & 96 with 0 or 9 days: recovered from the plan & -- & Not needed\\
+\end{card}
+\caption{Main data preparation decisions (variables that impact the clustering)}\label{tab:prep}
+\end{table}
+
+The most important decision concerns the \var{lifetime value}, our main measure of how much each customer brings to the company. We treated the 1,707 values of 0 as missing because they do not look like real zeros: 1,269 of these customers also had the code 999 in the \var{days since the last visit}, which suggests incomplete records, and 813 had renewed at least once, which is unlikely without any payment. We cannot prove that all of them are errors, so we tested the effect of this decision in section~\ref{sec:tests}.
+
+\textbf{Missing values.} We first checked whether the missing values were related to other variables, and found only very weak links (Cramér's $V$ of 0.07 at most). We then chose the method according to each case. When the answer was in the data, we used it: customers who never used a service have 0 hours or 0 guest passes. For variables with few missing values, we used simple methods. For the \var{lifetime value} and the \var{meeting room hours}, which are harder to guess, we compared six methods by hiding about 10\% of the known values and trying to recover them, five times. K-nearest neighbors (k-NN) had the lowest error in both. For the \var{lifetime value}, its error (MAE of 0.12 on the log scale) was about half of the second best method (0.25, iterative imputation) and far below the median of each plan (0.93).
+
+\textbf{Outliers.} We separated impossible values, which we corrected (Table~\ref{tab:prep}), from values that are only unusual. Isolation Forest and Local Outlier Factor, each set to flag 1\% of the customers, found 302 unusual customers. They did not look like errors: their median value was about six times higher (\euros{11,038} against \euros{1,769}) and they visited more. Removing them would mean losing some of the best customers, so we kept all of them. To stop a few extreme values from dominating the distances, we limited six skewed variables to their 1st and 99th percentiles (only the highest values in meeting rooms, event spaces and guest passes). We use the original values to describe the final segments.
+
+\subsection{Feature Engineering}
+
+In the EDA, we created several variables to look at the customers from different angles: how much of their plan they use, how long they stay, how often they renew and how many services they try. Only two of them help to build the segments: the \var{utilization rate} (visits made divided by visits included in the plan, in the last period) and the \var{number of add-ons} (extra services used). Most of the others repeat information that other variables already give (for example, the \var{visits per plan day} measure almost the same as the \var{utilization rate}), which would count twice in the distances. We also left out \var{has churned} on purpose: with it, the segments could simply separate the customers who left from those who stayed, and our goal is to group all customers, active and former, by their value and behavior. We only use it afterwards, to check how many customers left in each segment.
+
+% ==================== 2. Methodology ====================
+\section{Methodology}
+\subsection{Segmentation Perspectives and Feature Selection}
+
+We segmented the customers from two perspectives: value (how much they bring to ACDC) and behavior (how they use the space). We also considered a demographic perspective, but decided against it for two reasons. First, as mentioned in the Introduction, the profile variables showed similar patterns across groups in the EDA, so we did not expect them to separate the customers well. Second, most of them (such as gender, country and industry) are categorical, and the methods we use need numeric variables to calculate distances.
+
+We then selected the variables for each perspective, starting from the 20 numeric ones, in two steps:
+\begin{enumerate}
+\item \textbf{Redundancy.} We used the Spearman correlation, because most variables are genuinely very skewed: a few customers use, or pay, much more than the others, and this is part of the problem, not an error. When two variables had an absolute correlation of 0.9 or higher, we kept only the one that was, in our opinion, more relevant or easier to interpret. We then analyzed the pairs between 0.7 and 0.9 one by one. This left 12 variables.
+\item \textbf{Relevance.} We asked whether each remaining variable shows the value of the customers or how they use the space. Nine did, and they form the two perspectives (Table~\ref{tab:vars}).
+\end{enumerate}
+The other three variables (\var{age}, \var{number of colleagues} and \var{days since the last visit}) and the categorical ones are only used later, to describe the segments.
+
+\begin{table}[!htb]
+\begin{minipage}[t]{0.49\textwidth}\vspace{0pt}
+\begin{card}[main]{P{3.0cm}L}
+\rowcolor{main}\multicolumn{2}{c}{\head{VALUE}}\\
+\key{Lifetime value} & Total revenue\\\rl
+\key{Plan days per week} & Size of the plan\\\rl
+\key{Number of add-ons} & Extra services used (0 to 9)\\\rl
+\key{Number of renewals} & Times the customer chose to stay\\[1.22\baselineskip]
+\end{card}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\vspace{0pt}
+\begin{card}[orng]{P{3.0cm}L}
+\rowcolor{orng}\multicolumn{2}{c}{\head{BEHAVIOR}}\\
+\key{Utilization rate} & \% of the plan that was used\\\rl
+\key{Total visits} & Visits since the beginning\\\rl
+\key{Meeting room hours} & Hours in the meeting rooms\\\rl
+\key{Event space hours} & Hours in the event spaces\\\rl
+\key{Guest passes issued} & Guests brought to the space\\
+\end{card}
+\end{minipage}
+\caption{Variables used in each perspective}\label{tab:vars}
+\end{table}
+
+The two perspectives overlap in only one point: the \var{number of add-ons} counts how many of the nine extra services each customer has used, and three of them (meeting rooms, event spaces and guest passes) are also measured in the behavior perspective. However, they answer different questions: the first shows how many services a customer uses, while the others show how much they use each of those three, which can lead us to find different groups. Proof of this is that none of their correlations with the \var{number of add-ons} reaches 0.7.
+
+\textbf{Scaling.} Since our main algorithms work with distances, we scaled the variables before clustering. We first applied a logarithmic transformation (log1p) to the five most skewed ones (\var{lifetime value}, \var{total visits} and the three extra services). Then, we compared five scalers and chose the Z-score, because it gives all variables the same weight, so no variable dominates the distances just because of its scale. With the other methods considered (Min-max, Logistic, Robust and Max-abs), some variables would have between 1.5 and 2.6 times the standard deviation of others, and we had no reason to make any of them more important a priori.
+
+\subsection{Clustering Algorithms}
+
+To both perspectives we applied two algorithms, K-Means and Self-Organizing Maps (SOM), and compared their results: K-Means gave compact groups that were easy to interpret, and SOM placed similar customers close to each other on a map, which helped us see how the groups relate and where one ends and another begins.
+
+Our starting hypothesis was to find 4 types of customers (Figure~\ref{fig:types}). However, to test other combinations, we ran K-Means with $k$ from 2 to 10 in each perspective, using the \textit{k-means++} initialization and repeating the algorithm 15 times with different starting centers, keeping the solution with the lowest inertia. We then compared the values of $k$ with two measures: the inertia (how far the customers are from the center of their cluster, so lower is better) and the silhouette (how much closer they are to their own cluster than to the nearest other one, so higher is better). These measures helped us to decide, but not alone: the clusters, and how many there are, also needed to make sense for the company.
+
+For the SOM, we worked in two steps: we first trained the map and then grouped its units into clusters (each customer received the cluster of their unit). The map was trained with the customers in random order, so that the order of the file does not influence the result. To choose the map, we compared three map sizes and three neighborhood sizes ($\sigma$) with the quantization error (QE), which shows how well the units represent the customers, and the topographic error (TE), which shows if the map is well organized. We also looked at the percentage of units that are not the closest one to any customer (empty units), to find the ``optimal'' size: too many suggest that the map is too large for the data.
+
+In both perspectives, we chose $\sigma = 2$ as a balance between the two errors: $\sigma = 1$ gave poorly organized maps (high TE), and $\sigma = 3$ represented the customers worse (high QE). The size of the map had little effect on the clusters: with $k = 5$, the $R^2$ (the percentage of the variability explained by the clusters) of the three sizes differed by 0.012 at most. So, we chose the $15\times20$ map for value and the $10\times10$ map for behavior.
+
+\subsection{Choosing the Number of Clusters}
+
+We decided the number of clusters separately for each perspective. For a better visualization, we plot them together here, with different colors (Figure~\ref{fig:k}).
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\textwidth]{figure_k.pdf}
+\caption{Inertia and average silhouette of K-Means in the two perspectives}\label{fig:k}
+\end{figure}
+
+\textbf{Value perspective.} The inertia has no sharp elbow, and the silhouette is only clearly higher with $k = 2$, which is too general to support different strategies. From $k = 3$ on, all the values are very close, so these measures could not decide alone. We started with $k = 4$, which had the highest silhouette of this group and agreed with our initial hypothesis. However, the SOM pointed to 5 clusters and showed us a group that K-Means had hidden among the small plans: the \textit{Add-on Users}. They use many extra services and bring more than twice the value of the customers with similar plans and a similar time as a member. Considering $k = 5$, K-Means finds this group, and there is one more advantage: with $k = 4$, the two clusters with large plans had a similar average value (\euros{9,775} and \euros{10,945}), but with $k = 5$ they are clearly different (\euros{7,006} and \euros{12,597}). So we chose 5 clusters, although the silhouette is slightly lower (0.318 vs 0.332).
+
+\textbf{Behavior perspective.} Here, the elbow is clearer: the inertia falls by 21.0\% from $k = 4$ to $k = 5$, but only by 13.6\% in the next step. The silhouette is highest with $k = 6$ (0.481), but it is almost the same with $k = 5$ (0.471), so we preferred the simpler solution. The fifth cluster also has a clear meaning: it separates the frequent visitors who use the meeting rooms from those who almost never use them. Three of the variables (meeting rooms, event spaces and guest passes) are zero for most customers, so we also tested the clusters without them. None of the original clusters stayed together, and we only knew how much the customers used the space, not how, which would be insufficient to create strategies for the company. So we kept the five variables.
+
+The final clusters (Table~\ref{tab:clusters}) explain 66\% of the variability in the value perspective and 72\% in the behavior perspective.
+
+\begin{table}[!htb]
+\begin{minipage}[t]{0.49\textwidth}\vspace{0pt}
+\begin{card}[main]{P{2.8cm}Lr}
+\rowcolor{main}\head{VALUE} & & \head{\textit{n}}\\
+\key{Early Leavers} & Small plans, short stays & 5,728\\\rl
+\key{Small-Plan} & Small plans, few add-ons & 3,077\\\rl
+\key{Large-Plan} & Large plans, few add-ons & 2,235\\\rl
+\key{Frequent Renewers} & Most renewals and value & 1,985\\\rl
+\key{Add-on Users} & Most add-ons & 2,128\\
+\end{card}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\vspace{0pt}
+\begin{card}[orng]{P{2.9cm}Lr}
+\rowcolor{orng}\head{BEHAVIOR} & & \head{\textit{n}}\\
+\key{Low-Engagement} & Few visits, low use & 6,845\\\rl
+\key{Regulars, No Extras} & Highest use of the plan & 4,079\\\rl
+\key{Meeting Room Users} & Most visits & 1,816\\\rl
+\key{Guest-Bringing} & All bring guests & 1,284\\\rl
+\key{Event Space Users} & Widest range of services & 1,129\\
+\end{card}
+\end{minipage}
+\caption{Final clusters of each perspective ($n$ = number of customers)}\label{tab:clusters}
+\end{table}
+
+\subsection{Merging the Two Perspectives}
+
+The two perspectives agree only in part, so each one shows something that the other does not. For example, 61\% of the Large-Plan customers are also Low-Engagement customers, so having a larger plan does not always mean using the space often, which is not something intuitive at first. So we combined them.
+
+Crossing the five value clusters with the five behavior clusters gives 25 combinations, but they are too many and too unbalanced to use directly: three of them have 52\% of all the customers, and five have fewer than 100. So we calculated the average of the nine variables in each combination and merged the most similar ones with hierarchical clustering (Ward). In this way, the data decides which combinations belong together, and not us, and the two perspectives count at the same time.
+
+This time, we chose 6 segments: going from 5 to 6 gives the largest decrease in inertia (19.6\%, and only 4.3\% in the next step) and the highest silhouette (0.308), and the segments explain 62\% of the variability of the nine variables. The dendrogram alone would suggest 5, but one segment would then have more than half of the customers, and would join those who use 85\% of their plan with those who left early and rarely came. Figure~\ref{fig:merge} shows the result: combinations with the same color were merged into the same final segment (section~\ref{sec:segments}).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figure_merge.pdf}
+\caption{The 25 combinations (number of customers in each one); the color shows the final segment}\label{fig:merge}
+\end{figure}
+
+The two perspectives do not have the same weight in every segment. The behavior decides when customers use the event spaces or bring guests: almost all of them stay together, whatever their value is. These behaviors are so strong that they survive the merge and get their own segment. The use of the meeting rooms is almost as strong, since 1,804 of the 1,816 Meeting Room Users also stay together, but they share their segment with other customers. The value decides when customers rarely come: it separates those who left early from those who stayed for a long time, two very different groups that would be the same without the value perspective.
+
+The most mixed segment is the High-Value Regulars, with many variations of value (four clusters) and of behavior (two): 612 of its customers almost never use the meeting rooms, but they come often and have larger plans, so they are closer to this segment than to the regulars with small plans.
+
+% ==================== 3. Results ====================
+\section{Results and Validation}
+\subsection{Comparison of the Methods}
+
+Comparing K-Means, SOM and Gaussian Mixture Models (GMM), the first one had the best results in both perspectives (Table~\ref{tab:methods}), so we used it in the final solution. A higher $R^2$ was expected, since K-Means directly reduces the distances inside the clusters, but its silhouette was also higher than that of the SOM, which reinforces its first place.
+
+The behavior clusters do not seem to depend on the algorithm: K-Means and the SOM put 95.4\% of the customers in the same group. This is particularly important, because two different methods agree with each other, even though it does not show by itself that the clusters are stable (we test this in section~\ref{sec:tests}). In the value perspective, as we said, the SOM was the method that showed us the Add-on Users, and 99.9\% of them are also together in K-Means.
+
+\begin{table}[!htb]
+\begin{card}{P{1.5cm}C{1.05cm}C{1.65cm}C{1.05cm}C{1.65cm}L}
+\rowcolor{dark} & \multicolumn{2}{c}{\head{Value}} & \multicolumn{2}{c}{\head{Behavior}} & \\[-1pt]
+\rowcolor{dark}\head{Method} & \head{$\boldsymbol{R^2}$} & \head{Silhouette} & \head{$\boldsymbol{R^2}$} & \head{Silhouette} & \head{What it gave us}\\
+\rowcolor{light}\key{K-Means} & \textbf{0.662} & \textbf{0.318} & \textbf{0.724} & \textbf{0.471} & The final clusters\\\rl
+\key{SOM} & 0.625 & 0.264 & 0.709 & 0.457 & The Add-on Users, and the same behavior clusters\\\rl
+\key{GMM} & 0.616 & -- & 0.682 & -- & Which clusters are the most robust\\
+\end{card}
+\caption{Comparison of the methods with 5 clusters}\label{tab:methods}
+\end{table}
+
+The GMM was less suitable for our data, since it assumes that each cluster has the shape of a normal distribution, and our variables have few possible values or many zeros. Still, it helped us to see which clusters are the most robust, which was our main goal in using it. It also found the Early Leavers, the Low-Engagement and the Guest-Bringing customers, with more than 92\% of each group staying together. However, it did not separate the Add-on Users or the Meeting Room Users. These are the same two groups that K-Means only separates with 5 clusters, which reinforces that they are useful for the company, but less certain than the others.
+
+Finally, we used DBSCAN (with $\varepsilon = 1.9$ and at least 20 neighbors) to find unusual customers, and not to create segments. It found only 64 (0.4\%), with about three times the average value of the others. We kept them because they seem real, like the outliers, but the 31 who are still active deserve individual contact.
+
+\subsection{Profiling the Solution}
+We now describe the six segments, first by their value and behavior, and then by who the customers are. This lets us give a verdict on the idea that has followed us since the Introduction: does using the space more mean bringing more value, or staying longer?
+
+\subsubsection{The Six Final Segments}\label{sec:segments}
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\textwidth]{figure_segments.pdf}
+\caption{The six final segments. The numbers are averages, and the color compares them with the average customer}\label{fig:segments}
+\end{figure}
+
+\textbf{Using the space more does not mean bringing more value} (Figure~\ref{fig:segments}). The value is concentrated in four segments, and what they have in common is a larger plan or many extra services. The use of the space does not explain it: the High-Value Regulars and the Long-Term Ghosts bring almost the same on average, but the first ones use 72\% of their plan and the second ones only 10\%.
+
+\textbf{It also does not mean staying longer with ACDC.} In five segments, more than 80\% of the customers have already left, including those who come often and use many services. The exception is the Long-Term Ghosts, who are 43\% of all the active customers. This also answers our second question: the finding of the EDA (large plans, almost no visits, but still active) is not spread across the segments, it has its own. We do not know why these customers stay, so they are both the biggest opportunity and the biggest risk.
+
+\subsubsection{Who the Customers Are}\label{sec:who}
+
+In all the segments, the median age is 34 or 35, about half of the customers are women, between 26\% and 30\% have a team account, and information technology is the most common industry. This confirms our starting hypothesis: what customers do effectively matters more than who they are.
+
+The clearest exception is the country. Only 40\% of the Portuguese customers are in the four segments with the highest value, compared with 57\% to 68\% of the customers from the other named countries, even though Portugal is the country where the majority is from (70\%). We do not know the reason, but this does not make the Portuguese customers less important at all. It just gives a different perspective: in Portugal, the priority is to develop the customers that ACDC already has, and in the other countries it may be worth attracting more.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\textwidth]{figure_plans.pdf}
+\caption{Plan of the customers of each segment (\% of the segment)}\label{fig:plans}
+\end{figure}
+
+The plan does not explain the segments by itself either (Figure~\ref{fig:plans}), and this is good news: if it did, clustering would be useless, because ACDC already knows the plan of each customer. The Small-Plan Maximizers and the Quick Exits have almost only Hot Desk and Flex plans, but the first ones use 85\% of them and the second ones only 33\%, which is why they have different names and different segments. The same happens with the larger plans: they are common both in the High-Value Regulars and in the Long-Term Ghosts. So two customers with the same plan may need opposite strategies.
+
+Besides being a reason for separate segments, the services tell us more, especially about the customers who stay the longest. To understand what could keep the Long-Term Ghosts in the coworking space, we looked at the services that did not create the segments. Two stood out: mail handling (used by 47\% of them, twice the average) and storage (25\%, compared with 15\%). In this segment, 88\% of those who use at least one of the two are still active, compared with 57\% of those who use neither, although part of this difference has another explanation (section~\ref{sec:fuzzy}). So, for many of them, the membership may be more about having an address and a place to keep their things than about a desk.
+
+The industry points in the same direction. Finance customers, who may need a professional address, are more common in this segment (13.5\%, compared with 7.8\% of all the customers). As a curiosity, marketing and PR customers are more common in the Event Makers (17.9\% vs 12.7\%), and design and creative customers in the Small-Plan Maximizers (20.9\% vs 12.8\%).
+
+\subsection{Statistical Tests and Stability}\label{sec:tests}
+
+\textbf{Are the differences real?} We only tested the variables that did not create the segments, since the others would always be different. We used the Chi-Square test for the categorical variables and the Kruskal-Wallis test for the numeric ones. With more than 15,000 customers, even very small differences are significant, so we also measured their size. The largest is in the customers who left (Cramér's $V$ of 0.471, $p < 0.001$). The industry (0.114) and the country (0.100) have small, but real differences, as we saw in the two previous sections, while the gender, the age and the type of account show no evidence of differences ($p > 0.05$).
+
+\textbf{Are the segments stable?} Checking the stability is an important step in market segmentation (Dolnicar et al., 2018). Therefore, we repeated the steps in several situations and compared the results with ours using the Adjusted Rand Index (ARI), where 1 means exactly the same groups and 0 means no relation (Table~\ref{tab:stability}).
+
+\begin{table}[H]
+\begin{card}{P{1.6cm}MMMMMMM}
+\rowcolor{dark} & \multicolumn{2}{c}{\head{10 other starting points}} & \multicolumn{2}{c}{\head{10 samples of 80\%}} & \head{Members} & \head{No imputed} & \head{No 1--99\%}\\[-1pt]
+\rowcolor{dark}\head{ARI} & \head{Average} & \head{Worst} & \head{Average} & \head{Worst} & \head{6+ months} & \head{values} & \head{limits}\\
+\key{Value} & 0.943 & 0.635 & 0.920 & 0.652 & 0.556 & 0.963 & 0.973\\\rl
+\key{Behavior} & 1.000 & 1.000 & 0.998 & 0.996 & 0.947 & -- & 1.000\\\rl
+\key{Segments} & 0.941 & 0.646 & 0.844 & 0.643 & 0.669 & -- & --\\
+\end{card}
+\caption{Stability of the clusters and segments (ARI) in each situation}\label{tab:stability}
+\end{table}
+
+The behavior clusters are very stable, and the value clusters are less certain. This agrees with how much each group of variables separates the final segments: the behavior variables have an average $R^2$ of 0.72, and the value ones only 0.49. In most cases, the value clusters are almost the same, but one of the 10 starting points gave different groups with almost the same quality, and this would also change the final segments. Without the recent customers, the segments change more, which was expected, since the short stays are what defines the Quick Exits. Our decisions in the data preparation had little effect: the clusters are almost the same without the imputed values of the \var{lifetime value} (0.963), or without limiting the extreme values (0.973 and 1.000).
+
+Finally, we developed a decision tree with only 8 simple rules, which puts 89\% of new customers in the right segment, so ACDC can use the segments in practice. The exception is the Plus Ones (about 60\%): when using the tree, the company should also look at the \var{guest passes issued}, to analyze each case. So, the segments are a good guide for the strategy, but customers near a border should be treated with some flexibility.
+
+\subsection{Fuzzy Clustering: Who Is Between Two Segments?}\label{sec:fuzzy}
+
+Our solution gives each customer only one segment, even when they are between two. To study these borders, we repeated the segmentation with Fuzzy C-Means ($m = 2$), which gives each customer a degree of membership in every segment. It confirms four of the six segments, where between 82\% and 99\% of the customers stay together. The other two are less clear: 79\% of the Plus Ones go to the group of the Event Makers, since both use many services, and the High-Value Regulars are divided in two.
+
+The borders are gradual, and matter the most where the value is. 68\% of the customers have a highest membership below 0.60, so they do not belong clearly to only one segment. The most certain customers bring only \euros{837} on average, and the least certain ones \euros{6,276}.
+
+There is also a segmentation inside the segmentation. 370 Long-Term Ghosts look like Quick Exits: they have the same large plans, but 85\% have already left, after a median of 59 days. Of the 1,804 who are clearly Ghosts, only 12\% have left, and the median stay is 796 days. This also explains part of the effect of the mail and the storage: here, those who use neither service are almost as active (84\%) as the others (89\%).
+
+% ==================== 4. Strategic recommendations ====================
+\section{Strategic Recommendations}
+\subsection{One Strategy for Each Segment}
+
+Each strategy starts from what we saw in the data, including the fuzzy clustering, which is another way to analyze the stability and the borders. Some go further and are our own suggestions (more storage space, a referral program, an intermediate plan and a pay-per-visit pack): the data points in their direction, but does not prove that they would work. Table~\ref{tab:strategy} orders the segments by priority, with the results of the financial model (section~\ref{sec:model}): first the three campaigns with the highest return, and then the others by net benefit.
+
+\begin{table}[H]
+\begin{card}{C{0.3cm}P{3.1cm}P{3.45cm}LC{1.3cm}C{0.75cm}}
+\rowcolor{dark} & \head{Segment} & \head{What we saw} & \head{What we would do} & \head{Benefit} & \head{ROI}\\
+\textcolor{main}{\textbf{1}} & \key{High-Value Regulars} & 27\% of the value, 81\% left & Meeting room hours, and longer renewals & \euros{83,150} & 436\%\\\rl
+\textcolor{main}{\textbf{2}} & \key{Plus Ones} & Bring the most guests & Package of services, and a referral program & \euros{44,373} & 343\%\\\rl
+\textcolor{main}{\textbf{3}} & \key{Event Makers} & Highest average value & The same package of services & \euros{40,704} & 318\%\\\rl
+\textcolor{main}{\textbf{4}} & \key{Long-Term Ghosts} & Rarely come, but stay & Better storage and mail, no cheaper plan & \euros{67,260} & 185\%\\\rl
+\textcolor{main}{\textbf{5}} & \key{Small-Plan Maximizers} & Use 85\% of a small plan & Intermediate plan, with printing & \euros{30,017} & 200\%\\\rl
+\textcolor{main}{\textbf{6}} & \key{Quick Exits} & Half stayed 56 days or less & Pay-per-visit pack (automatic messages) & \euros{1,216} & 11\%\\
+\end{card}
+\caption{Strategy for each segment, by priority (benefit = net benefit in one year)}\label{tab:strategy}
+\end{table}
+
+\subsection{Financial Impact Model}\label{sec:model}
+
+These strategies have a cost, and ACDC cannot do everything at the same time. So we built a simple financial model to see if they are worth it, and which one should come first. The idea is to compare what each campaign costs with the profit from the customers that it stops from leaving:
+\[
+\mbox{\small$\displaystyle\text{Net benefit}=\underbrace{\text{active customers}\times\text{risk of leaving}\times 10\%}_{\text{customers kept}}\,\times\,\underbrace{\text{value per year}\times\text{extra time}\times 60\%}_{\text{profit from each one}}\;-\;\text{cost}$}
+\]
+
+Table~\ref{tab:model} shows where each number comes from.
+
+\begin{table}[H]
+\begin{card}{P{1.95cm}P{2.35cm}P{3.5cm}L}
+\rowcolor{dark}\head{Source} & \head{Input} & \head{Value} & \head{Where it comes from}\\
+Our data & \key{Risk of leaving} & 25\% to 86\% & Percentage of customers of the segment who already left\\\rl
+Our data & \key{Value per year} & \euros{2,012} to \euros{6,392} & Total value of the segment / total years as a member\\\rl
+Our data & \key{Extra time} & Up to 1 year & The stay of a typical customer of the segment\\\rl
+Assumption & \key{Effect} & Keeps 1 in 10 (10\%) & Of those who would leave: a careful guess, equal for all\\\rl
+Assumption & \key{Profit margin} & 60\% of what they pay & Rent and staff do not change with one more customer\\\rl
+Assumption & \key{Preparation} & \euros{3,000} per campaign & 120 hours at \euros{20} (average labor cost in Portugal: \euros{19.4}; Eurostat, 2026), and \euros{600} for design and tools\\\rl
+Assumption & \key{Contact} & \euros{10} to \euros{60} per customer & Time and offer: from an automatic message (Quick Exits) to 90 minutes and a discount (Event Makers)\\
+\end{card}
+\caption{Where the numbers of the model come from}\label{tab:model}
+\end{table}
+
+With these values, the six campaigns would cost about \euros{107,000} and bring a net benefit of about \euros{267,000} in one year (ROI of 250\%). Keeping 1 in 10 of the customers who would leave is only a guess, but ACDC would recover the cost by keeping just 64, and we expect to keep 225. Therefore, we also tested other values: the net benefit would be about \euros{80,000} if the campaigns only keep 5\%, and \euros{453,000} with 15\%.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\textwidth]{figure_model.pdf}
+\caption{Financial model: customers kept and needed in each campaign, and when the money is back}\label{fig:model}
+\end{figure}
+
+Figure~\ref{fig:model} (left) shows how safe each campaign is: the larger the difference between the two bars, the more it can fail without losing money. The High-Value Regulars are the best example, since we expect to keep 37 customers and only need 7. The Quick Exits are the opposite (65 and 59, respectively), so their campaign can easily lose money. This is conceptually expected, since they behave as if they do not need, or simply cannot be part of, the coworking space for a long time. On the right, we see when the money is back: in month 4 in our scenario, and in month 7 if the campaigns only keep half of the customers we suppose. This is a simplification, since we divide the gain equally by the 12 months, and in reality it could take longer.
+
+So, the first priority should be the 843 active customers of the High-Value Regulars, the Plus Ones and the Event Makers. They are only 22\% of the active customers, but would bring 63\% of the net benefit. At least half of those who left were still coming in their last week, so ACDC should contact them before each renewal, and not wait until they stop coming.
+
+The second priority is the first two months of new customers who rarely come, especially those with a large plan. Two months is about the median stay of the Quick Exits (56 days) and of the 370 Ghosts who look like them (59 days), so after that it may be too late.
+
+Finally, we would also create a loyalty program. It would reward the time as a member and the renewals, but not the visits, since the customers who come more often do not seem to stay longer. We left it and the cost of more storage space out of the financial model, because our data does not show how customers react to rewards, or how much of the storage is already occupied. ACDC should check both before investing.
+
+% ==================== 5. Conclusion ====================
+\section{Conclusion}
+
+We started with one question: what does the way customers use the space really tell us about their value to ACDC, and about who stays? \textbf{The answer is: less than we expected, if we look at it alone.}
+
+The customers who use their plan the most are not the most valuable ones, and those who stay the longest are the ones who come the least. What brings value is a larger plan, or many extra services, and the same low use can mean a customer who stays for years or one who leaves in two months. This is why we needed the two perspectives, value and behavior, together. We expected four types of customers after the EDA, but found six segments, and what they do separates them much more than who they are. An empty desk is not always a lost customer, and a busy one is not always a loyal customer.
+
+For ACDC, this means that one strategy for everyone does not work at all. Each segment needs its own reason to stay: services for those who use them, an address and a place for those who rarely come, more days for those who fill a small plan, and flexibility for those who only need the space for a short time. The company also does not need to do everything at once: 22\% of the active customers would bring 63\% of the gain, and the cost would be recovered with only 64 customers. Still, customers are people, and they are not completely predictable, so some of them will always be between two segments. We studied these borders in several ways (the silhouette, other algorithms, the stability tests and the fuzzy clustering), and most of them point in the same direction: what customers do gives clear groups, while the borders of value are more gradual. This is why we see the segments as a guide, and not as fixed boxes!
+
+Our work also has some limitations. 18.5\% of the lifetime values were missing or not valid, so we had to impute them, even though we tested whether this biased our study and it had little impact. The data shows what customers do, but not why, so we cannot say that a service makes them stay. The costs and the effect of the campaigns are our own estimates, and the risk of leaving comes from the whole period of the data, and not from one year, so the real one may be lower.
+
+These limitations lead to the next steps:
+\begin{enumerate}[label=\textcolor{main}{\textbf{\arabic*.}}]
+\item Test before investing: start with the three priority segments, contact only a part of the customers, and compare how many stay in the two groups. This would replace our guess of 10\% with a real value;
+\item Ask why: a short question at each renewal and at each exit would give the reasons that our data does not have;
+\item Repeat the segmentation: our data ends in 2023, so ACDC should use recent data, and see if customers move from one segment to another, mainly in their first two months.
+\end{enumerate}
+
+% ==================== References ====================
+\newsection{References}
+{\small\setlength{\parskip}{3pt}\hangindent=1.5em
+Dolnicar, S., Grün, B., \& Leisch, F. (2018). \textit{Market Segmentation Analysis}. Springer. \url{https://doi.org/10.1007/978-981-10-8818-6}
+
+\hangindent=1.5em Eurostat. (2026, March 31). \textit{EU hourly labour costs ranged from \texteuro 12 to \texteuro 57 in 2025}. \url{https://ec.europa.eu/eurostat/product?code=ddn-20260331-2}
+
+\hangindent=1.5em Wirth, R., \& Hipp, J. (2000). CRISP-DM: Towards a standard process model for data mining. In \textit{Proceedings of the 4th International Conference on the Practical Applications of Knowledge Discovery and Data Mining} (Vol. 1, pp. 29--39).\par}
+
+% ==================== Annexes ====================
+\clearpage
+\newsection{Annex A. AI Usage Statement}
+\todo{To be written}
+
+\newsection{Annex B. Contribution Statement}
+\todo{To be written}
+
+\newsection{Annex C. Responsibility Statement}
+We, the group members listed above, certify that this report represents our original analytical work and interpretations. While AI tools were used as specified above, all insights, conclusions, and recommendations are the result of our independent analysis and critical thinking. We take full responsibility for the accuracy and quality of this submission.
+
+\end{document}
